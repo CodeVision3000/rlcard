@@ -21,7 +21,7 @@ async function apiFetch(path, body) {
       body: JSON.stringify(body || {}),
     });
     const data = await res.json();
-    if (data.error) { showMessage(data.error); return; }
+    if (data.error) { showMessage(data.error); setLoading(false); return; }
     render(data);
   } catch (e) {
     showMessage('Network error – please try again.');
@@ -46,7 +46,7 @@ function render(state) {
   const dealerBadge = $('dealer-score-badge');
 
   playerBadge.textContent = state.player_score;
-  dealerBadge.textContent = state.dealer_score != null ? state.dealer_score : '?';
+  dealerBadge.textContent = state.dealer_score !== null ? state.dealer_score : '?';
 
   /* scoreboard */
   $('score-wins').textContent   = state.score.wins;
