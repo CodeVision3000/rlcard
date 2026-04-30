@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blackjack — RLCard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────── -->
+<header>
+  <h1>♠ Black<span>jack</span></h1>
+  <div id="scoreboard">
+    <div class="score-item wins">
+      <span class="label">Wins</span>
+      <span class="value" id="score-wins">0</span>
+    </div>
+    <div class="score-item losses">
+      <span class="label">Losses</span>
+      <span class="value" id="score-losses">0</span>
+    </div>
+    <div class="score-item pushes">
+      <span class="label">Pushes</span>
+      <span class="value" id="score-pushes">0</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── Main table ──────────────────────────────────────── -->
+<main>
+
+  <!-- Dealer hand -->
+  <div class="hand-area">
+    <div class="hand-label">
+      Dealer
+      <span class="score-badge" id="dealer-score-badge">?</span>
+    </div>
+    <div class="cards" id="dealer-cards"></div>
+  </div>
+
+  <!-- Result banner (shown when game ends) -->
+  <div id="result-banner"></div>
+
+  <!-- Player hand -->
+  <div class="hand-area">
+    <div class="hand-label">
+      You
+      <span class="score-badge" id="player-score-badge">0</span>
+    </div>
+    <div class="cards" id="player-cards"></div>
+  </div>
+
+  <!-- Controls -->
+  <div id="controls">
+    <button class="btn btn-primary" id="btn-new-game">New Game <kbd>N</kbd></button>
+    <button class="btn btn-success" id="btn-hit"      disabled>Hit <kbd>H</kbd></button>
+    <button class="btn btn-danger"  id="btn-stand"    disabled>Stand <kbd>S</kbd></button>
+    <div id="spinner"></div>
+  </div>
+
+  <p id="message">Starting game…</p>
+
+</main>
+
+<!-- ── Footer ──────────────────────────────────────────── -->
+<footer>
+  Powered by <a href="https://github.com/datamllab/rlcard" style="color:inherit">RLCard</a>
+  &nbsp;·&nbsp; Dealer stands on soft 17
+</footer>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
