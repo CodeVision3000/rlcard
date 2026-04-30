@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Blackjack — RLCard</title>
+
+  <!-- iOS Safari PWA / home-screen support -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Blackjack" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0d3318" />
+
+  <!-- Inline Web App Manifest via data URI -->
+  <link rel="manifest" href="data:application/json,%7B%22name%22%3A%22Blackjack%20%E2%80%94%20RLCard%22%2C%22short_name%22%3A%22Blackjack%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230d3318%22%2C%22theme_color%22%3A%22%230d3318%22%2C%22start_url%22%3A%22.%2Fstandalone.html%22%7D" />
+
+  <style>
+    /* ── reset / base ──────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: radial-gradient(ellipse at 60% 40%, #1a5c2a 0%, #0d3318 60%, #06200e 100%);
+      font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+      color: #f0ece0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      /* Safe area insets for iPhone notch / Dynamic Island */
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    /* ── header ─────────────────────────────────────────────── */
+    header {
+      width: 100%;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0,0,0,0.35);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #f5d76e;
+      text-shadow: 0 0 12px rgba(245,215,110,0.45);
+    }
+
+    header h1 span { color: #fff; }
+
+    /* ── scoreboard ─────────────────────────────────────────── */
+    #scoreboard {
+      display: flex;
+      gap: 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .score-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 52px;
+    }
+
+    .score-item .label { font-size: 0.7rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 1px; }
+    .score-item .value { font-size: 1.3rem; font-weight: 700; }
+    .score-item.wins   .value { color: #6ee87c; }
+    .score-item.losses .value { color: #e86e6e; }
+    .score-item.pushes .value { color: #e8d46e; }
+
+    /* ── main table area ─────────────────────────────────────── */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 820px;
+      padding: 32px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ── hand area ───────────────────────────────────────────── */
+    .hand-area {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 16px;
+      padding: 20px 24px;
+    }
+
+    .hand-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      opacity: 0.65;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hand-label .score-badge {
+      background: rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      opacity: 1;
+    }
+
+    /* ── cards ───────────────────────────────────────────────── */
+    .cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-height: 120px;
+    }
+
+    .card {
+      width: 72px;
+      height: 108px;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 8px;
+      position: relative;
+      transition: transform 0.15s ease;
+      animation: card-deal 0.3s ease-out;
+    }
+
+    @keyframes card-deal {
+      from { transform: translateY(-18px) scale(0.85); opacity: 0; }
+      to   { transform: translateY(0)     scale(1);    opacity: 1; }
+    }
+
+    @media (hover: hover) { .card:hover { transform: translateY(-4px); } }
+
+    .card .top-rank, .card .bottom-rank {
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1;
+      color: #1a1a1a;
+    }
+    .card .top-suit, .card .bottom-suit {
+      font-size: 0.75rem;
+      line-height: 1;
+    }
+    .card .bottom-rank { align-self: flex-end; transform: rotate(180deg); }
+    .card .bottom-suit { align-self: flex-end; transform: rotate(180deg); }
+
+    .card .center-suit {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.6rem;
+    }
+
+    .card.red .top-rank,
+    .card.red .bottom-rank,
+    .card.red .top-suit,
+    .card.red .bottom-suit,
+    .card.red .center-suit { color: #c0392b; }
+
+    /* hidden / face-down card */
+    .card.hidden {
+      background: repeating-linear-gradient(
+        135deg,
+        #1a4d8f 0px, #1a4d8f 10px,
+        #153e75 10px, #153e75 20px
+      );
+      border: 3px solid #2563a8;
+    }
+    .card.hidden::after {
+      content: "🂠";
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 3rem;
+      filter: drop-shadow(0 0 4px rgba(0,0,0,0.5));
+    }
+
+    /* ── result banner ───────────────────────────────────────── */
+    #result-banner {
+      display: none;
+      text-align: center;
+      padding: 18px 32px;
+      border-radius: 14px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      animation: pop-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes pop-in {
+      from { transform: scale(0.6); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    #result-banner.win  { background: rgba(46, 160, 67, 0.9); color: #fff; display: block; }
+    #result-banner.lose { background: rgba(200, 50,  50, 0.9); color: #fff; display: block; }
+    #result-banner.push { background: rgba(200,160,  0, 0.9); color: #fff; display: block; }
+
+    /* ── controls ────────────────────────────────────────────── */
+    #controls {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      /* Touch-friendly tap targets for iOS */
+      min-height: 48px;
+      padding: 14px 34px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s, filter 0.1s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f5d76e, #e6b800);
+      color: #1a1200;
+      box-shadow: 0 4px 16px rgba(230,184,0,0.4);
+    }
+
+    .btn-primary:hover { filter: brightness(1.08); box-shadow: 0 6px 20px rgba(230,184,0,0.55); }
+
+    .btn-success {
+      background: linear-gradient(135deg, #3cb371, #228b22);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(34,139,34,0.4);
+    }
+
+    .btn-success:hover { filter: brightness(1.1); }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #e74c3c, #a00);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(200,0,0,0.4);
+    }
+
+    .btn-danger:hover { filter: brightness(1.1); }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: none;
+      transform: none;
+    }
+
+    /* ── message below controls ──────────────────────────────── */
+    #message {
+      text-align: center;
+      font-size: 0.9rem;
+      opacity: 0.65;
+      min-height: 1.2em;
+    }
+
+    /* ── footer ──────────────────────────────────────────────── */
+    footer {
+      padding: 16px;
+      font-size: 0.75rem;
+      opacity: 0.4;
+      text-align: center;
+    }
+
+    /* ── download banner (shown only when served via file://) ── */
+    #install-tip {
+      display: none;
+      width: 100%;
+      background: rgba(245,215,110,0.15);
+      border-bottom: 1px solid rgba(245,215,110,0.25);
+      padding: 10px 20px;
+      font-size: 0.8rem;
+      text-align: center;
+      color: #f5d76e;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Install tip (visible on iOS when opened as file) ─── -->
+<div id="install-tip">
+  Tap <strong>Share → Add to Home Screen</strong> to install as an app &amp; play offline.
+</div>
+
+<!-- ── Header ────────────────────────────────────────────── -->
+<header>
+  <h1>♠ Black<span>jack</span></h1>
+  <div id="scoreboard">
+    <div class="score-item wins">
+      <span class="label">Wins</span>
+      <span class="value" id="score-wins">0</span>
+    </div>
+    <div class="score-item losses">
+      <span class="label">Losses</span>
+      <span class="value" id="score-losses">0</span>
+    </div>
+    <div class="score-item pushes">
+      <span class="label">Pushes</span>
+      <span class="value" id="score-pushes">0</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── Main table ─────────────────────────────────────────── -->
+<main>
+
+  <!-- Dealer hand -->
+  <div class="hand-area">
+    <div class="hand-label">
+      Dealer
+      <span class="score-badge" id="dealer-score-badge">?</span>
+    </div>
+    <div class="cards" id="dealer-cards"></div>
+  </div>
+
+  <!-- Result banner -->
+  <div id="result-banner"></div>
+
+  <!-- Player hand -->
+  <div class="hand-area">
+    <div class="hand-label">
+      You
+      <span class="score-badge" id="player-score-badge">0</span>
+    </div>
+    <div class="cards" id="player-cards"></div>
+  </div>
+
+  <!-- Controls -->
+  <div id="controls">
+    <button class="btn btn-primary" id="btn-new-game">New Game <kbd>N</kbd></button>
+    <button class="btn btn-success" id="btn-hit"      disabled>Hit <kbd>H</kbd></button>
+    <button class="btn btn-danger"  id="btn-stand"    disabled>Stand <kbd>S</kbd></button>
+  </div>
+
+  <p id="message">Starting game…</p>
+
+</main>
+
+<!-- ── Footer ─────────────────────────────────────────────── -->
+<footer>
+  Powered by <a href="https://github.com/datamllab/rlcard" style="color:inherit">RLCard</a>
+  &nbsp;·&nbsp; Dealer stands on soft 17 &nbsp;·&nbsp; Runs entirely offline
+</footer>
+
+<script>
+/* =============================================================
+   Blackjack engine — pure JavaScript port of rlcard logic
+   ============================================================= */
+
+const RANKS  = ['A','2','3','4','5','6','7','8','9','T','J','Q','K'];
+const SUITS  = ['S','H','D','C'];
+const RED_SUITS = new Set(['H','D']);
+
+const RANK_DISPLAY = {A:'A',2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',T:'10',J:'J',Q:'Q',K:'K'};
+const SUIT_SYMBOL  = {S:'♠', H:'♥', D:'♦', C:'♣'};
+
+const RANK_SCORE = {A:11,2:2,3:3,4:4,5:5,6:6,7:7,8:8,9:9,T:10,J:10,Q:10,K:10};
+
+const RESULT_TEXT = {
+  win:  '🎉  You Win!',
+  lose: '💀  Dealer Wins',
+  push: "🤝  Push — It's a Tie",
+};
+
+/* ── Deck ────────────────────────────────────────────────── */
+function buildDeck() {
+  const deck = [];
+  for (const suit of SUITS)
+    for (const rank of RANKS)
+      deck.push({ rank, suit, index: rank + suit });
+  return deck;
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ── Scoring ─────────────────────────────────────────────── */
+function judgeScore(hand) {
+  let score = 0, aces = 0;
+  for (const c of hand) {
+    score += RANK_SCORE[c.rank];
+    if (c.rank === 'A') aces++;
+  }
+  while (score > 21 && aces > 0) { score -= 10; aces--; }
+  return score;
+}
+
+/* ── Game state ──────────────────────────────────────────── */
+let deck = [];
+let playerHand = [];
+let dealerHand = [];
+let gameOver   = true;
+let score = { wins: 0, losses: 0, pushes: 0 };
+
+function deal() { return deck.pop(); }
+
+function newGame() {
+  deck = shuffle(buildDeck());
+  playerHand = [];
+  dealerHand = [];
+  gameOver   = false;
+
+  /* interleaved deal: player, dealer, player, dealer */
+  playerHand.push(deal());
+  dealerHand.push(deal());
+  playerHand.push(deal());
+  dealerHand.push(deal());
+
+  render();
+}
+
+function hit() {
+  if (gameOver) return;
+  playerHand.push(deal());
+  const ps = judgeScore(playerHand);
+  if (ps > 21) { endGame(); return; }
+  render();
+}
+
+function stand() {
+  if (gameOver) return;
+  /* Dealer draws to hard/soft 17+ */
+  while (judgeScore(dealerHand) < 17) dealerHand.push(deal());
+  endGame();
+}
+
+function endGame() {
+  gameOver = true;
+  const ps = judgeScore(playerHand);
+  const ds = judgeScore(dealerHand);
+  let result;
+  if      (ps > 21)            result = 'lose';
+  else if (ds > 21)            result = 'win';
+  else if (ps > ds)            result = 'win';
+  else if (ps < ds)            result = 'lose';
+  else                         result = 'push';
+  score[result === 'win' ? 'wins' : result === 'lose' ? 'losses' : 'pushes']++;
+  render(result);
+}
+
+/* ── DOM rendering ───────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+
+function buildCardEl(card, hidden) {
+  const el = document.createElement('div');
+  el.className = 'card';
+  if (hidden) { el.classList.add('hidden'); return el; }
+  if (RED_SUITS.has(card.suit)) el.classList.add('red');
+
+  const display = RANK_DISPLAY[card.rank] || card.rank;
+  const sym     = SUIT_SYMBOL[card.suit]  || card.suit;
+
+  const mk = (cls, txt) => { const s = document.createElement('span'); s.className = cls; s.textContent = txt; return s; };
+  el.appendChild(mk('top-rank',    display));
+  el.appendChild(mk('top-suit',    sym));
+  el.appendChild(mk('center-suit', sym));
+  el.appendChild(mk('bottom-rank', display));
+  el.appendChild(mk('bottom-suit', sym));
+  return el;
+}
+
+function renderHand(containerId, hand, hideFirst) {
+  const el = $(containerId);
+  el.innerHTML = '';
+  hand.forEach((card, i) => el.appendChild(buildCardEl(card, hideFirst && i === 0)));
+}
+
+function render(result) {
+  renderHand('dealer-cards', dealerHand, !gameOver);
+  renderHand('player-cards', playerHand, false);
+
+  const ps = judgeScore(playerHand);
+  const ds = gameOver ? judgeScore(dealerHand) : null;
+
+  $('player-score-badge').textContent = ps;
+  $('dealer-score-badge').textContent = ds !== null ? ds : '?';
+
+  $('score-wins').textContent   = score.wins;
+  $('score-losses').textContent = score.losses;
+  $('score-pushes').textContent = score.pushes;
+
+  const banner  = $('result-banner');
+  const message = $('message');
+
+  if (result) {
+    banner.textContent = RESULT_TEXT[result] || result;
+    banner.className   = result;
+    message.textContent = 'Click "New Game" to play again.';
+  } else {
+    banner.className   = '';
+    banner.textContent = '';
+    message.textContent = 'Your turn — Hit or Stand?';
+  }
+
+  $('btn-hit').disabled   = gameOver;
+  $('btn-stand').disabled = gameOver;
+}
+
+/* ── Button wiring ───────────────────────────────────────── */
+$('btn-new-game').addEventListener('click', newGame);
+$('btn-hit').addEventListener('click', hit);
+$('btn-stand').addEventListener('click', stand);
+
+/* ── Keyboard shortcuts ──────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'h' || e.key === 'H') hit();
+  if (e.key === 's' || e.key === 'S') stand();
+  if (e.key === 'n' || e.key === 'N') newGame();
+});
+
+/* ── iOS install tip ─────────────────────────────────────── */
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.navigator.standalone === true;
+if (isIOS && !isStandalone) {
+  $('install-tip').style.display = 'block';
+}
+
+/* ── Persist score across page reloads ───────────────────── */
+(function restoreScore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('bj_score'));
+    if (saved) score = saved;
+  } catch (_) {}
+})();
+
+window.addEventListener('beforeunload', () => {
+  try { localStorage.setItem('bj_score', JSON.stringify(score)); } catch (_) {}
+});
+
+/* ── Kick off first game ─────────────────────────────────── */
+newGame();
+</script>
+</body>
+</html>
