@@ -198,6 +198,8 @@ Agent 1: +++
 
 >> You choose action (integer):
 ```
+We also provide a browser-based **Blackjack Web App** built with Flask. See [webapp/README.md](webapp/README.md) for setup instructions and API details.
+
 We also provide a GUI for easy debugging. Please check [here](https://github.com/datamllab/rlcard-showdown/). Some demos:
 
 ![doudizhu-replay](https://github.com/datamllab/rlcard-showdown/blob/master/docs/imgs/doudizhu-replay.png?raw=true)
@@ -282,6 +284,7 @@ The purposes of the main modules are listed as below:
 *   [/rlcard/envs](rlcard/envs): Environment wrappers (state representation, action encoding etc.)
 *   [/rlcard/games](rlcard/games): Various game engines.
 *   [/rlcard/models](rlcard/models): Model zoo including pre-trained models and rule models.
+*   [/webapp](webapp): Browser-based Blackjack web app powered by Flask and RLCard.
 
 ## More Documents
 For more documentation, please refer to the [Documents](docs/README.md) for general introductions. API documents are available at our [website](http://www.rlcard.org).
