@@ -3,22 +3,42 @@
    ============================================================ */
 
 /* ---------- reset / base ----------------------------------- */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  /* Allows -webkit-fill-available to stretch to the full screen height on iOS */
+  height: -webkit-fill-available;
+}
 
 body {
   min-height: 100vh;
+  /* Expand to fill the true visible area on iOS Safari (avoids gap behind toolbar) */
+  min-height: -webkit-fill-available;
   background: radial-gradient(ellipse at 60% 40%, #1a5c2a 0%, #0d3318 60%, #06200e 100%);
   font-family: 'Segoe UI', system-ui, sans-serif;
   color: #f0ece0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* Prevent iOS from bumping up font sizes when the device rotates */
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  /* Respect the safe-area insets (notch / home indicator) */
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* ---------- header ----------------------------------------- */
 header {
   width: 100%;
   padding: 18px 32px;
+  /* Respect notch on the sides (landscape) */
+  padding-left: max(32px, env(safe-area-inset-left));
+  padding-right: max(32px, env(safe-area-inset-right));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -213,6 +233,11 @@ main {
   text-transform: uppercase;
   cursor: pointer;
   transition: transform 0.1s, box-shadow 0.1s, filter 0.1s;
+  /* iOS Safari: strip native button appearance so custom styles apply */
+  -webkit-appearance: none;
+  appearance: none;
+  /* Prevent iOS callout (long-press menu) on buttons */
+  -webkit-touch-callout: none;
 }
 
 .btn:active { transform: scale(0.96); }
@@ -274,4 +299,40 @@ footer {
   font-size: 0.75rem;
   opacity: 0.4;
   text-align: center;
+}
+
+/* ---------- mobile / narrow-screen adjustments ------------- */
+@media (max-width: 480px) {
+  header {
+    padding: 12px 16px;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  header h1 { font-size: 1.2rem; }
+
+  #scoreboard { gap: 12px; }
+
+  main { padding: 16px 12px 24px; gap: 16px; }
+
+  .hand-area { padding: 14px 14px; }
+
+  .cards { min-height: 90px; gap: 8px; }
+
+  .card { width: 60px; height: 90px; }
+
+  .card .center-suit { font-size: 1.2rem; }
+
+  .card .top-rank, .card .bottom-rank { font-size: 0.85rem; }
+
+  #result-banner { font-size: 1.15rem; padding: 14px 20px; }
+
+  #controls { gap: 10px; }
+
+  .btn { padding: 14px 22px; font-size: 0.9rem; }
+
+  /* Hide keyboard-shortcut hints — irrelevant on touch devices */
+  .btn kbd { display: none; }
 }
